@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КБ: Подмена</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:#202633;font-family:Arial,sans-serif}
+header{background:#bd1724;color:white;padding:22px 18px;border-radius:0 0 20px 20px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;font-size:13px}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:17px;border-radius:15px;margin-bottom:14px;box-shadow:0 2px 9px #0000000c}
+h2{font-size:19px;margin:0 0 15px}
+label{display:block;font-size:13px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d8dce3;border-radius:9px;font-size:16px;background:white}
+button{border:0;background:#bd1724;color:white;padding:13px;border-radius:10px;font-size:15px;font-weight:bold;width:100%;margin-top:13px}
+nav{display:flex;gap:7px;margin-bottom:14px}
+nav button{margin:0;background:#e4e6eb;color:#303744;padding:11px 5px;font-size:13px}
+nav button.active{background:#bd1724;color:white}
+.small{color:#727987;font-size:13px}
+.request{border:1px solid #e5e7eb;padding:13px;border-radius:11px;margin-top:10px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>КБ: Подмена</h1>
+<p>Сервис поиска сотрудников на подмены</p>
+</header>
+<main>
+<section id="registration" class="card">
+<h2>Регистрация</h2>
+<label>ФИО</label><input id="fio" placeholder="Иванов Иван Иванович">
+<label>Город</label><input id="city" placeholder="Тюмень">
+<label>Основной магазин</label><input id="store" placeholder="Адрес магазина">
+<label>Должность</label>
+<select id="position">
+<option>Кассир</option>
+<option>Продавец</option>
+<option>Продавец Д</option>
+<option>Специалист ОПП</option>
+</select>
+<label>Телефон</label><input id="phone" type="tel" placeholder="+7">
+<label>Код приглашения</label><input id="invite" placeholder="Код от администратора">
+<button onclick="register()">Зарегистрироваться</button>
+<p class="small">Демонстрационная версия. Проверка телефона и кода пока не подключена.</p>
+</section>
+
+<section id="app" class="hidden">
+<nav>
+<button class="active" onclick="tab('list',this)">Заявки</button>
+<button onclick="tab('create',this)">Создать</button>
+<button onclick="tab('profile',this)">Профиль</button>
+</nav>
+
+<div id="list" class="card">
+<h2>Открытые подмены</h2>
+<div id="requests"><p class="small">Пока заявок нет.</p></div>
+</div>
+
+<div id="create" class="card hidden">
+<h2>Новая заявка</h2>
+<label>Магазин и адрес</label><input id="rstore" placeholder="Адрес магазина">
+<label>Дата смены</label><input id="date" type="date">
+<label>Начало</label><input id="start" type="time">
+<label>Окончание</label><input id="end" type="time">
+<label>Должность</label>
+<select id="rposition">
+<option>Кассир</option><option>Продавец</option>
+<option>Продавец Д</option><option>Специалист ОПП</option>
+</select>
+<label>Количество сотрудников</label><input id="count" type="number" min="1" value="1">
+<label>Комментарий</label><textarea id="comment" rows="3"></textarea>
+<button onclick="createRequest()">Опубликовать заявку</button>
+</div>
+
+<div id="profile" class="card hidden">
+<h2>Мой профиль</h2>
+<div id="profileInfo"></div>
+<button onclick="logout()">Выйти</button>
+</div>
+</section>
+</main>
+<script>
+let user=null;
+let requests=[];
+function register(){
+let fio=document.getElementById('fio').value.trim();
+let city=document.getElementById('city').value.trim();
+let store=document.getElementById('store').value.trim();
+let phone=document.getElementById('phone').value.trim();
+let invite=document.getElementById('invite').value.trim();
+if(!fio||!city||!store||!phone||!invite){alert('Заполни все поля');return}
+user={fio,city,store,phone,position:document.getElementById('position').value};
+document.getElementById('registration').classList.add('hidden');
+document.getElementById('app').classList.remove('hidden');
+document.getElementById('profileInfo').innerHTML='<p><b>'+fio+'</b></p><p>'+city+'</p><p>'+store+'</p><p>'+user.position+'</p>';
+}
+function tab(name,btn){
+document.querySelectorAll('#app>div').forEach(x=>x.classList.add('hidden'));
+document.getElementById(name).classList.remove('hidden');
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+btn.classList.add('active');
+}
+function createRequest(){
+let store=document.getElementById('rstore').value.trim();
+let date=document.getElementById('date').value;
+let start=document.getElementById('start').value;
+let end=document.getElementById('end').value;
+if(!store||!date||!start||!end){alert('Заполни адрес, дату и время');return}
+requests.push({store,date,start,end,position:document.getElementById('rposition').value,count:document.getElementById('count').value,comment:document.getElementById('comment').value,author:user.fio});
+render();
+alert('Заявка добавлена');
+tab('list',document.querySelector('nav button'));
+}
+function render(){
+document.getElementById('requests').innerHTML=requests.map((r,i)=>`
+<div class="request">
+<b>${r.store}</b>
+<p>${r.date} · ${r.start}–${r.end}</p>
+<p>${r.position} · Нужно сотрудников: ${r.count}</p>
+<p>${r.comment}</p>
+<p class="small">Автор: ${r.author}</p>
+<button onclick="respond(${i})">Откликнуться</button>
+</div>`).join('')||'<p class="small">Пока заявок нет.</p>';
+}
+function respond(i){alert('Отклик отправлен (демо).')}
+function logout(){user=null;location.reload()}
+</script>
+</body>
+</html>
